@@ -1,0 +1,51 @@
+import Foundation
+import SwiftUI
+
+@MainActor
+class CountdownViewModel: ObservableObject {
+    @Published var days: Int = 0
+    @Published var hours: Int = 0
+    @Published var minutes: Int = 0
+    @Published var seconds: Int = 0
+    @Published var nextPayday: Date?
+    @Published var isPayday: Bool = false
+    @Published var progress: Double = 0.0
+
+    private var timer: Timer?
+
+    init() {
+        update()
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.update() }
+        }
+    }
+
+    private func update() {
+        let now = Date()
+        isPayday = PaydayCalculator.isPayday(now)
+        let paydays = PaydayCalculator.nextPaydays(from: now, count: 2)
+        guard let next = paydays.first else { return }
+        nextPayday = next
+
+        let diff = Calendar.current.dateComponents([.day, .hour, .minute, .second], from: now, to: next)
+        days    = max(0, diff.day ?? 0)
+        hours   = max(0, diff.hour ?? 0)
+        minutes = max(0, diff.minute ?? 0)
+        seconds = max(0, diff.second ?? 0)
+
+        let prev = PaydayCalculator.previousPayday(from: now)
+        let total = next.timeIntervalSince(prev)
+        let elapsed = now.timeIntervalSince(prev)
+        progress = total > 0 ? min(1.0, max(0.0, elapsed / total)) : 0.0
+    }
+
+    var formattedNextPayday: String {
+        guard let date = nextPayday else { return "" }
+        let f = DateFormatter()
+        f.dateFormat = "dd. MMMM yyyy"
+        f.locale = Locale(identifier: "de_DE")
+        return f.string(from: date)
+    }
+
+    deinit { timer?.invalidate() }
+}
