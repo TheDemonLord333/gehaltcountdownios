@@ -9,6 +9,7 @@ final class CountdownViewModel {
     var minutes: Int = 0
     var seconds: Int = 0
     var nextPayday: Date?
+    var upcomingPaydays: [Date] = []
     var isPayday: Bool = false
     var progress: Double = 0.0
 
@@ -24,9 +25,10 @@ final class CountdownViewModel {
     private func update() {
         let now = Date()
         isPayday = PaydayCalculator.isPayday(now)
-        let paydays = PaydayCalculator.nextPaydays(from: now, count: 2)
+        let paydays = PaydayCalculator.nextPaydays(from: now, count: 7)
         guard let next = paydays.first else { return }
         nextPayday = next
+        upcomingPaydays = Array(paydays.dropFirst().prefix(6))
 
         let diff = Calendar.current.dateComponents([.day, .hour, .minute, .second], from: now, to: next)
         days    = max(0, diff.day ?? 0)

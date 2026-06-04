@@ -219,6 +219,11 @@ struct ContentView: View {
                         .padding(.horizontal, 20)
                         .opacity(cardAppear ? 1 : 0)
 
+                    // Upcoming paydays list
+                    UpcomingPaydaysView(paydays: vm.upcomingPaydays)
+                        .opacity(cardAppear ? 1 : 0)
+                        .offset(y: cardAppear ? 0 : 50)
+
                     Spacer(minLength: 20)
                 }
                 .padding(.horizontal, 20)
