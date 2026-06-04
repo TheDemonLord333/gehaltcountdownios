@@ -151,7 +151,7 @@ private struct AppHeader: View {
 
 // MARK: - Main Content View
 struct ContentView: View {
-    @StateObject private var vm = CountdownViewModel()
+    @State private var vm = CountdownViewModel()
     @State private var showCelebration = false
     @State private var cardAppear = false
 

@@ -1,22 +1,23 @@
 import Foundation
-import SwiftUI
+import Observation
 
 @MainActor
-class CountdownViewModel: ObservableObject {
-    @Published var days: Int = 0
-    @Published var hours: Int = 0
-    @Published var minutes: Int = 0
-    @Published var seconds: Int = 0
-    @Published var nextPayday: Date?
-    @Published var isPayday: Bool = false
-    @Published var progress: Double = 0.0
+@Observable
+final class CountdownViewModel {
+    var days: Int = 0
+    var hours: Int = 0
+    var minutes: Int = 0
+    var seconds: Int = 0
+    var nextPayday: Date?
+    var isPayday: Bool = false
+    var progress: Double = 0.0
 
     private var timer: Timer?
 
     init() {
         update()
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.update() }
+            Task { @MainActor [weak self] in self?.update() }
         }
     }
 
