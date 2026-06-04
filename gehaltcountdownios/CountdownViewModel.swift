@@ -12,7 +12,7 @@ final class CountdownViewModel {
     var isPayday: Bool = false
     var progress: Double = 0.0
 
-    private var timer: Timer?
+    nonisolated(unsafe) private var timer: Timer?
 
     init() {
         update()
