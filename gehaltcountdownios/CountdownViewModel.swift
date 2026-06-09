@@ -12,25 +12,42 @@ final class CountdownViewModel {
     var upcomingPaydays: [Date] = []
     var isPayday: Bool = false
     var progress: Double = 0.0
+    var isLoading: Bool = true
 
     nonisolated(unsafe) private var timer: Timer?
 
     init() {
-        update()
+        Task { await loadPaydays() }
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor [weak self] in self?.update() }
+            Task { @MainActor [weak self] in self?.tick() }
         }
     }
 
-    private func update() {
-        let now = Date()
-        isPayday = PaydayCalculator.isPayday(now)
-        let paydays = PaydayCalculator.nextPaydays(from: now, count: 7)
-        guard let next = paydays.first else { return }
-        nextPayday = next
-        upcomingPaydays = Array(paydays.dropFirst().prefix(6))
+    // Fetch from API, fall back to local calculator on error
+    func loadPaydays() async {
+        isLoading = true
+        do {
+            let (next, upcoming) = try await PaydayService.fetch()
+            nextPayday = next
+            upcomingPaydays = upcoming
+        } catch {
+            let local = PaydayCalculator.nextPaydays(from: Date(), count: 7)
+            nextPayday = local.first
+            upcomingPaydays = Array(local.dropFirst().prefix(6))
+        }
+        isLoading = false
+        tick()
+    }
 
-        let diff = Calendar.current.dateComponents([.day, .hour, .minute, .second], from: now, to: next)
+    private func tick() {
+        guard let next = nextPayday else { return }
+        let now = Date()
+        let cal = Calendar.current
+
+        let today = cal.startOfDay(for: now)
+        isPayday = cal.startOfDay(for: next) == today
+
+        let diff = cal.dateComponents([.day, .hour, .minute, .second], from: now, to: next)
         days    = max(0, diff.day ?? 0)
         hours   = max(0, diff.hour ?? 0)
         minutes = max(0, diff.minute ?? 0)
@@ -43,7 +60,7 @@ final class CountdownViewModel {
     }
 
     var formattedNextPayday: String {
-        guard let date = nextPayday else { return "" }
+        guard let date = nextPayday else { return isLoading ? "Lade…" : "" }
         let f = DateFormatter()
         f.dateFormat = "dd. MMMM yyyy"
         f.locale = Locale(identifier: "de_DE")

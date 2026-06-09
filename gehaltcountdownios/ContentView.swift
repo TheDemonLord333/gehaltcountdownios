@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Design Tokens
 private enum AppColor {
@@ -239,6 +240,12 @@ struct ContentView: View {
         .onAppear {
             withAnimation(.spring(response: 0.7, dampingFraction: 0.8).delay(0.15)) {
                 cardAppear = true
+            }
+        }
+        .task(id: "refresh") {
+            // Refresh when coming to foreground
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.willEnterForegroundNotification) {
+                await vm.loadPaydays()
             }
         }
         .onChange(of: vm.isPayday) { _, isPayday in
